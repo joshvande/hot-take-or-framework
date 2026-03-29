@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hot Take or Framework?</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --framework: #1f6feb;
+      --framework-hover: #388bfd;
+      --hottake: #da3633;
+      --hottake-hover: #f85149;
+      --correct: #238636;
+      --incorrect: #da3633;
+      --card-bg: #ffffff;
+      --card-text: #0d1117;
+      --card-muted: #57606a;
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .header h1 {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    /* ── Score bar ── */
+    .scorebar {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin-bottom: 16px;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .score-item { text-align: center; }
+
+    .score-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .score-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .score-value.streak { color: #f0883e; }
+
+    /* ── Progress ── */
+    .progress-track {
+      width: 100%;
+      max-width: 520px;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--framework);
+      border-radius: 2px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    /* ── Card ── */
+    .card-wrap {
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      color: var(--card-text);
+      border-radius: var(--radius);
+      padding: 28px 24px 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05);
+      transition: border-top 0.2s;
+      border-top: 4px solid transparent;
+      min-height: 280px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card.revealed-correct { border-top-color: #238636; }
+    .card.revealed-wrong   { border-top-color: #da3633; }
+
+    .card-meta {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--card-muted);
+      margin-bottom: 14px;
+    }
+
+    .card-statement {
+      font-size: 1.08rem;
+      line-height: 1.65;
+      font-weight: 500;
+      color: var(--card-text);
+      flex: 1;
+      margin-bottom: 20px;
+    }
+
+    /* ── Reveal section ── */
+    .reveal {
+      display: none;
+      padding-top: 16px;
+      border-top: 1px solid #e6edf3;
+    }
+
+    .reveal.show { display: block; }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .result-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .result-badge.correct {
+      background: #dafbe1;
+      color: #1a7f37;
+    }
+
+    .result-badge.wrong {
+      background: #ffebe9;
+      color: #cf222e;
+    }
+
+    .result-answer {
+      font-size: 0.8rem;
+      color: var(--card-muted);
+      font-weight: 600;
+    }
+
+    .reveal-source {
+      font-size: 0.8rem;
+      color: var(--card-muted);
+      font-style: italic;
+      margin-bottom: 10px;
+    }
+
+    .reveal-explanation {
+      font-size: 0.85rem;
+      color: #3d444d;
+      line-height: 1.55;
+      background: #f6f8fa;
+      padding: 10px 12px;
+      border-radius: 8px;
+    }
+
+    /* ── Buttons ── */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 15px 12px;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.1);
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(0); }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-framework {
+      background: var(--framework);
+      color: #fff;
+    }
+
+    .btn-hottake {
+      background: var(--hottake);
+      color: #fff;
+    }
+
+    .btn-next {
+      width: 100%;
+      max-width: 520px;
+      padding: 14px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: none;
+    }
+
+    .btn-next:hover { background: var(--border); }
+    .btn-next.show { display: block; }
+
+    /* ── Key ── */
+    .key {
+      display: flex;
+      gap: 20px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      max-width: 520px;
+      width: 100%;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .key span { display: flex; align-items: center; gap: 5px; }
+
+    /* ── End screen ── */
+    .end-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .end-screen.show { display: flex; }
+
+    .end-emoji { font-size: 4rem; margin-bottom: 12px; }
+    .end-ratio { font-size: 3.5rem; font-weight: 800; margin-bottom: 6px; }
+    .end-pct   { font-size: 1rem; color: var(--muted); margin-bottom: 8px; }
+    .end-msg   { font-size: 0.95rem; color: var(--muted); margin-bottom: 32px; max-width: 360px; }
+
+    .btn-restart {
+      padding: 14px 36px;
+      background: var(--framework);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-restart:hover {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+    }
+
+    /* ── Flash animation ── */
+    @keyframes flashGreen {
+      0%   { box-shadow: 0 0 0 0 rgba(35,134,54,0.5); }
+      50%  { box-shadow: 0 0 0 12px rgba(35,134,54,0); }
+      100% { box-shadow: 0 0 0 0 rgba(35,134,54,0); }
+    }
+
+    @keyframes flashRed {
+      0%   { box-shadow: 0 0 0 0 rgba(218,54,51,0.5); }
+      50%  { box-shadow: 0 0 0 12px rgba(218,54,51,0); }
+      100% { box-shadow: 0 0 0 0 rgba(218,54,51,0); }
+    }
+
+    .flash-correct { animation: flashGreen 0.5s ease; }
+    .flash-wrong   { animation: flashRed 0.5s ease; }
+
+    /* ── Responsive ── */
+    @media (max-width: 400px) {
+      .header h1 { font-size: 1.35rem; }
+      .card-statement { font-size: 1rem; }
+      .btn { font-size: 0.875rem; padding: 13px 8px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🔥 Hot Take or Framework?</h1>
+    <p>Real PM wisdom from Lenny's archive. Can you tell the difference?</p>
+  </div>
+
+  <!-- Score bar -->
+  <div class="scorebar">
+    <div class="score-item">
+      <div class="score-value" id="val-correct">0</div>
+      <div class="score-label">Correct</div>
+    </div>
+    <div class="score-item">
+      <div class="score-value" id="val-card">1</div>
+      <div class="score-label">of <span id="val-total">—</span></div>
+    </div>
+    <div class="score-item">
+      <div class="score-value streak" id="val-streak">0</div>
+      <div class="score-label">Streak 🔥</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-track">
+    <div class="progress-fill" id="progress"></div>
+  </div>
+
+  <!-- Game area -->
+  <div id="game-area" style="width:100%;display:flex;flex-direction:column;align-items:center;">
+
+    <div class="card-wrap">
+      <div class="card" id="card">
+        <div>
+          <div class="card-meta" id="card-meta">Card 1</div>
+          <p class="card-statement" id="statement"></p>
+        </div>
+        <div class="reveal" id="reveal">
+          <div class="result-row">
+            <span class="result-badge" id="result-badge"></span>
+            <span class="result-answer" id="result-answer"></span>
+          </div>
+          <div class="reveal-source" id="reveal-source"></div>
+          <div class="reveal-explanation" id="reveal-explanation"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-framework" id="btn-framework" onclick="guess('framework')">
+        📚 Framework
+      </button>
+      <button class="btn btn-hottake" id="btn-hottake" onclick="guess('hottake')">
+        🔥 Hot Take
+      </button>
+    </div>
+
+    <button class="btn-next" id="btn-next" onclick="nextCard()">
+      Next card →
+    </button>
+
+    <div class="key">
+      <span>📚 <strong>Framework</strong> — a structured method or process</span>
+      <span>🔥 <strong>Hot Take</strong> — a strong opinion or provocation</span>
+    </div>
+
+  </div>
+
+  <!-- End screen -->
+  <div class="end-screen" id="end-screen">
+    <div class="end-emoji" id="end-emoji"></div>
+    <div class="end-ratio" id="end-ratio"></div>
+    <div class="end-pct"  id="end-pct"></div>
+    <div class="end-msg"  id="end-msg"></div>
+    <button class="btn-restart" onclick="restart()">Play Again</button>
+  </div>
+
+  <script src="cards.js"></script>
+  <script>
+    // ── Helpers ──────────────────────────────────────────────────────────────
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function $(id) { return document.getElementById(id); }
+
+    // ── State ────────────────────────────────────────────────────────────────
+    let deck = [];
+    let idx = 0;
+    let correct = 0;
+    let streak = 0;
+    let answered = false;
+
+    // ── Init ─────────────────────────────────────────────────────────────────
+    function init() {
+      deck = shuffle(cards);
+      idx = 0; correct = 0; streak = 0; answered = false;
+
+      $('val-total').textContent = deck.length;
+      $('end-screen').classList.remove('show');
+      $('game-area').style.display = 'flex';
+
+      updateScore();
+      renderCard();
+    }
+
+    // ── Render card ──────────────────────────────────────────────────────────
+    function renderCard() {
+      if (idx >= deck.length) { showEnd(); return; }
+
+      const c = deck[idx];
+      answered = false;
+
+      // Reset visual state
+      const cardEl = $('card');
+      cardEl.className = 'card';
+      $('reveal').classList.remove('show');
+      $('btn-next').classList.remove('show');
+      $('btn-framework').disabled = false;
+      $('btn-hottake').disabled = false;
+
+      // Content
+      $('card-meta').textContent = `Card ${idx + 1} of ${deck.length}`;
+      $('statement').textContent = '\u201C' + c.statement + '\u201D';
+
+      // Progress bar
+      $('progress').style.width = ((idx / deck.length) * 100) + '%';
+      $('val-card').textContent = idx + 1;
+    }
+
+    // ── Guess ────────────────────────────────────────────────────────────────
+    function guess(choice) {
+      if (answered) return;
+      answered = true;
+
+      const c = deck[idx];
+      const win = choice === c.answer;
+
+      $('btn-framework').disabled = true;
+      $('btn-hottake').disabled = true;
+
+      // Card state
+      const cardEl = $('card');
+      cardEl.classList.add(win ? 'revealed-correct' : 'revealed-wrong');
+      cardEl.classList.add(win ? 'flash-correct' : 'flash-wrong');
+      setTimeout(() => cardEl.classList.remove('flash-correct', 'flash-wrong'), 500);
+
+      // Result badge
+      const badge = $('result-badge');
+      badge.textContent = win ? '✓ Correct' : '✗ Nope';
+      badge.className = 'result-badge ' + (win ? 'correct' : 'wrong');
+
+      // Answer label
+      const label = c.answer === 'framework' ? '📚 Framework' : '🔥 Hot Take';
+      $('result-answer').textContent = win ? '' : `This one's a ${label}`;
+
+      // Source & explanation
+      $('reveal-source').textContent = c.source;
+      $('reveal-explanation').textContent = c.explanation;
+      $('reveal').classList.add('show');
+
+      // Update score
+      if (win) { correct++; streak++; } else { streak = 0; }
+      updateScore();
+
+      $('btn-next').classList.add('show');
+    }
+
+    // ── Next ─────────────────────────────────────────────────────────────────
+    function nextCard() {
+      idx++;
+      renderCard();
+    }
+
+    // ── Score ────────────────────────────────────────────────────────────────
+    function updateScore() {
+      $('val-correct').textContent = correct;
+      $('val-streak').textContent = streak;
+    }
+
+    // ── End ──────────────────────────────────────────────────────────────────
+    function showEnd() {
+      $('game-area').style.display = 'none';
+      $('end-screen').classList.add('show');
+      $('progress').style.width = '100%';
+
+      const pct = Math.round((correct / deck.length) * 100);
+      $('end-ratio').textContent = `${correct} / ${deck.length}`;
+      $('end-pct').textContent = `${pct}% correct`;
+
+      let emoji, msg;
+      if (pct === 100) {
+        emoji = '🏆'; msg = "Perfect. You might actually be Lenny.";
+      } else if (pct >= 80) {
+        emoji = '🎯'; msg = "Sharp instincts. You've been doing the reading.";
+      } else if (pct >= 60) {
+        emoji = '📚'; msg = "Solid. There's a podcast episode for the gaps.";
+      } else if (pct >= 40) {
+        emoji = '🤔'; msg = "Some of these are sneaky. Worth a replay.";
+      } else {
+        emoji = '😅'; msg = "The archive is calling your name.";
+      }
+
+      $('end-emoji').textContent = emoji;
+      $('end-msg').textContent = msg;
+    }
+
+    // ── Restart ──────────────────────────────────────────────────────────────
+    function restart() { init(); }
+
+    // ── Go ───────────────────────────────────────────────────────────────────
+    init();
+  </script>
+</body>
+</html>
